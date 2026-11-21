@@ -1,8 +1,9 @@
 package com.goworigins.enemy;
 
-import com.goworigins.animation.EnemyAnimationState;
+import com.goworigins.animation.EnemyAnimator;
 import com.goworigins.player.Player;
 import com.goworigins.collision.CollisionManager;
+import com.goworigins.building.Building;
 import com.goworigins.building.BuildingSystem;
 
 public class DraugrAI {
@@ -34,11 +35,11 @@ public class DraugrAI {
 
             currentState = EnemyState.DEAD;
 
-            if (enemy.getAnimations().getCurrentState()
-                != EnemyAnimationState.DEATH) {
+            if (enemy.getAnimator().getCurrent()
+                != EnemyAnimator.Anim.DEATH) {
 
-                enemy.getAnimations().setState(
-                    EnemyAnimationState.DEATH
+                enemy.getAnimator().set(
+                    EnemyAnimator.Anim.DEATH
                 );
             }
 
@@ -49,8 +50,8 @@ public class DraugrAI {
 
             currentState = EnemyState.IDLE;
 
-            enemy.getAnimations().setState(
-                EnemyAnimationState.IDLE
+            enemy.getAnimator().set(
+                EnemyAnimator.Anim.IDLE
             );
 
             return;
@@ -65,9 +66,15 @@ public class DraugrAI {
 
             currentState = EnemyState.IDLE;
 
-            enemy.getAnimations().setState(
-                EnemyAnimationState.IDLE
-            );
+            // Si lo golpearon desde lejos (por ejemplo con una flecha), se deja
+            // terminar la animacion de dano antes de volver a idle.
+            if (enemy.getAnimator().getCurrent()
+                != EnemyAnimator.Anim.DAMAGE) {
+
+                enemy.getAnimator().set(
+                    EnemyAnimator.Anim.IDLE
+                );
+            }
 
             return;
         }
@@ -78,8 +85,8 @@ public class DraugrAI {
 
         if (distance <= attackRange) {
 
-            if (enemy.getAnimations().getCurrentState()
-                == EnemyAnimationState.DAMAGE) {
+            if (enemy.getAnimator().getCurrent()
+                == EnemyAnimator.Anim.DAMAGE) {
                 return;
             }
 
@@ -87,8 +94,8 @@ public class DraugrAI {
 
             enemy.setFacingLeft(dx > 0);
 
-            enemy.getAnimations().setState(
-                EnemyAnimationState.ATTACK
+            enemy.getAnimator().set(
+                EnemyAnimator.Anim.ATTACK
             );
 
             if (attackTimer <= 0) {
@@ -99,20 +106,50 @@ public class DraugrAI {
             return;
         }
 
-        currentState = EnemyState.CHASE;
-
-        if (enemy.getAnimations().getCurrentState()
-            != EnemyAnimationState.DAMAGE) {
-
-            enemy.getAnimations().setState(
-                EnemyAnimationState.WALK
-            );
-        }
-
         float directionX = dx / distance;
         float directionY = dy / distance;
 
         enemy.setFacingLeft(directionX > 0);
+
+        // Si hay un muro en el camino, lo ataca hasta romperlo
+        Building wall = buildingSystem.findWallInFront(
+            enemy.getX(),
+            enemy.getY(),
+            enemy.getWidth(),
+            enemy.getHeight(),
+            directionX,
+            directionY
+        );
+
+        if (wall != null) {
+
+            currentState = EnemyState.ATTACK;
+
+            if (enemy.getAnimator().getCurrent()
+                != EnemyAnimator.Anim.DAMAGE) {
+
+                enemy.getAnimator().set(
+                    EnemyAnimator.Anim.ATTACK
+                );
+
+                if (attackTimer <= 0) {
+                    wall.takeDamage(attackDamage);
+                    attackTimer = attackCooldown;
+                }
+            }
+
+            return;
+        }
+
+        currentState = EnemyState.CHASE;
+
+        if (enemy.getAnimator().getCurrent()
+            != EnemyAnimator.Anim.DAMAGE) {
+
+            enemy.getAnimator().set(
+                EnemyAnimator.Anim.WALK
+            );
+        }
 
         float deltaX = directionX * movementSpeed * delta;
         float deltaY = directionY * movementSpeed * delta;
@@ -127,7 +164,7 @@ public class DraugrAI {
                 enemy.getHeight()
             )
                 &&
-                buildingSystem.canMoveTo(
+                buildingSystem.canEnemyMoveTo(
                     newX,
                     enemy.getY(),
                     enemy.getWidth(),
@@ -147,7 +184,7 @@ public class DraugrAI {
                 enemy.getHeight()
             )
                 &&
-                buildingSystem.canMoveTo(
+                buildingSystem.canEnemyMoveTo(
                     enemy.getX(),
                     newY,
                     enemy.getWidth(),

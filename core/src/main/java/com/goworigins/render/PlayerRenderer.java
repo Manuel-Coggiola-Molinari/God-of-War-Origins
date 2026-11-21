@@ -2,6 +2,7 @@ package com.goworigins.render;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.goworigins.player.CharacterType;
 import com.goworigins.player.Player;
 import com.goworigins.animation.AnimationManager;
 import com.goworigins.animation.PlayerAnimations;
@@ -17,6 +18,11 @@ public class PlayerRenderer {
 
     private boolean facingLeft = false;
 
+    // Frame que reemplaza a la animacion normal (ataque especial)
+    private TextureRegion overrideFrame = null;
+    private boolean overrideFlipped = false;
+    private float overrideYOffset = 0f;
+
     public PlayerRenderer(
         ShapeRenderer shapeRenderer,
         SpriteBatch batch
@@ -27,29 +33,52 @@ public class PlayerRenderer {
 
     public void render(Player player) {
 
-        TextureRegion frame = getCurrentFrame();
+        TextureRegion frame;
+        boolean flip = facingLeft;
+        float yOffset = 0f;
+
+        if (overrideFrame != null) {
+            frame = overrideFrame;
+            flip = facingLeft ^ overrideFlipped;
+            yOffset = overrideYOffset;
+        } else {
+            frame = getCurrentFrame();
+        }
 
         if (frame != null) {
 
-            float width = 100;
-            float height = 100;
+            float width;
+            float height;
 
-            if (animations.getCurrentState() == AnimationState.DEATH) {
-                width = 120;
-                height = 120;
+            if (player.getType() == CharacterType.KRATOS) {
+
+                // Kratos: se mantiene el tamano fijo de siempre
+                width = 100;
+                height = 100;
+
+                if (animations.getCurrentState() == AnimationState.DEATH) {
+                    width = 120;
+                    height = 120;
+                }
+
+            } else {
+
+                // Laufey: cada frame se dibuja a su tamano real
+                width = frame.getRegionWidth();
+                height = frame.getRegionHeight();
             }
 
             TextureRegion drawFrame =
                 new TextureRegion(frame);
 
-            if (facingLeft) {
+            if (flip) {
                 drawFrame.flip(true, false);
             }
 
             float drawX =
                 player.getX() + 25f - width / 2f;
 
-            float drawY = player.getY();
+            float drawY = player.getY() + yOffset;
 
             batch.draw(
                 drawFrame,
@@ -72,6 +101,18 @@ public class PlayerRenderer {
                 50
             );
         }
+    }
+
+    public void setOverride(TextureRegion frame, boolean flipped, float yOffset) {
+        overrideFrame = frame;
+        overrideFlipped = flipped;
+        overrideYOffset = yOffset;
+    }
+
+    public void clearOverride() {
+        overrideFrame = null;
+        overrideFlipped = false;
+        overrideYOffset = 0f;
     }
 
     public void setAnimation(

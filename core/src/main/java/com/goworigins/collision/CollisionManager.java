@@ -26,10 +26,7 @@ public class CollisionManager {
         for (MapObject object : collisionLayer.getObjects()) {
 
             if (object instanceof RectangleMapObject) {
-
-                Rectangle rectangle =
-                    ((RectangleMapObject) object).getRectangle();
-
+                Rectangle rectangle = ((RectangleMapObject) object).getRectangle();
                 collisionRectangles.add(new Rectangle(rectangle));
             }
         }
@@ -37,16 +34,13 @@ public class CollisionManager {
 
     public boolean canMoveTo(float x, float y, float width, float height) {
 
-        Rectangle playerRectangle =
-            new Rectangle(x, y, width, height);
+        Rectangle playerRectangle = new Rectangle(x, y, width, height);
 
         for (Rectangle collision : collisionRectangles) {
-
             if (playerRectangle.overlaps(collision)) {
                 return false;
             }
         }
-
         return true;
     }
 }

@@ -6,5 +6,8 @@ public enum AnimationState {
     WALK,
     ATTACK,
     DAMAGE,
-    DEATH
+    DEATH,
+    AIM,
+    RUN,
+    RAGE_ACTIVATE
 }

@@ -10,7 +10,7 @@ public class PesadillaProjectile {
 
     private final float size = 12;
     private final float speed = 220;
-    private final int damage = 10;
+    private final int damage;
 
     private final Vector2 direction;
 
@@ -28,6 +28,17 @@ public class PesadillaProjectile {
         float targetX,
         float targetY
     ) {
+        this(x, y, targetX, targetY, 10);
+    }
+
+    public PesadillaProjectile(
+        float x,
+        float y,
+        float targetX,
+        float targetY,
+        int damage
+    ) {
+        this.damage = damage;
         this.x = x;
         this.y = y;
 

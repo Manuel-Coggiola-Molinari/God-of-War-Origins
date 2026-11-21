@@ -1,6 +1,6 @@
 package com.goworigins.enemy;
 
-import com.goworigins.animation.PesadillaAnimations;
+import com.goworigins.animation.EnemyAnimator;
 import com.goworigins.player.Player;
 
 import java.util.ArrayList;
@@ -16,14 +16,15 @@ public class PesadillaAI {
 
     private float attackTimer = 0;
     private int previousHealth = -1;
+    private boolean engaged = false;
 
     private final List<PesadillaProjectile> projectiles =
         new ArrayList<>();
 
     public void update(Pesadilla enemy, Player player, float delta) {
 
-        PesadillaAnimations animations = enemy.getAnimations();
-        animations.update(delta);
+        EnemyAnimator animator = enemy.getAnimator();
+        animator.update(delta);
 
         // Detectar si la Pesadilla recibió daño.
         if (previousHealth == -1) {
@@ -34,24 +35,24 @@ public class PesadillaAI {
             previousHealth = enemy.getHealth();
 
             if (enemy.isAlive()) {
-                animations.setState(PesadillaAnimations.State.DAMAGE);
+                animator.set(EnemyAnimator.Anim.DAMAGE);
             } else {
-                animations.setState(PesadillaAnimations.State.DEATH);
+                animator.set(EnemyAnimator.Anim.DEATH);
             }
         }
 
         // Si murió, permitir que los proyectiles existentes terminen.
         if (!enemy.isAlive()) {
+            engaged = false;
             updateProjectiles(player, delta);
             return;
         }
 
         // Si está recibiendo daño, esperar a que termine.
-        if (animations.getCurrentState() ==
-            PesadillaAnimations.State.DAMAGE) {
+        if (animator.getCurrent() == EnemyAnimator.Anim.DAMAGE) {
 
-            if (animations.isDamageFinished()) {
-                animations.setState(PesadillaAnimations.State.IDLE);
+            if (animator.isFinished()) {
+                animator.set(EnemyAnimator.Anim.IDLE);
             }
 
             updateProjectiles(player, delta);
@@ -59,10 +60,9 @@ public class PesadillaAI {
         }
 
         // Si está atacando, esperar a que termine la animación.
-        if (animations.getCurrentState() ==
-            PesadillaAnimations.State.ATTACK) {
+        if (animator.getCurrent() == EnemyAnimator.Anim.ATTACK) {
 
-            if (animations.isAttackFinished()) {
+            if (animator.isFinished()) {
 
                 projectiles.add(new PesadillaProjectile(
                     enemy.getCenterX(),
@@ -72,7 +72,7 @@ public class PesadillaAI {
                 ));
 
                 attackTimer = attackCooldown;
-                animations.setState(PesadillaAnimations.State.IDLE);
+                animator.set(EnemyAnimator.Anim.IDLE);
             }
 
             updateProjectiles(player, delta);
@@ -83,6 +83,8 @@ public class PesadillaAI {
             attackTimer -= delta;
         }
 
+        engaged = false;
+
         if (player.isAlive()) {
 
             float dx = player.getX() - enemy.getX();
@@ -91,6 +93,8 @@ public class PesadillaAI {
             float distance = (float) Math.sqrt(dx * dx + dy * dy);
 
             if (distance <= detectionRange && distance > 0) {
+
+                engaged = true;
 
                 enemy.setFacingLeft(dx > 0);
 
@@ -103,7 +107,7 @@ public class PesadillaAI {
 
                 } else if (attackTimer <= 0) {
 
-                    animations.setState(PesadillaAnimations.State.ATTACK);
+                    animator.set(EnemyAnimator.Anim.ATTACK);
                 }
             }
         }
@@ -132,6 +136,10 @@ public class PesadillaAI {
                 iterator.remove();
             }
         }
+    }
+
+    public boolean isEngaged() {
+        return engaged;
     }
 
     public List<PesadillaProjectile> getProjectiles() {

@@ -103,6 +103,15 @@ public class AnimationManager {
         return stateTime >= frameDuration * frames.length;
     }
 
+    // Acceso directo a los frames (lo usa la Lluvia de Flechas)
+    public int getFrameCount() {
+        return frames.length;
+    }
+
+    public TextureRegion getFrame(int index) {
+        return frames[index];
+    }
+
     public void reset() {
         stateTime = 0f;
     }

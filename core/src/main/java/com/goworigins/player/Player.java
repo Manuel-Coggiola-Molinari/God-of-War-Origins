@@ -2,7 +2,12 @@ package com.goworigins.player;
 
 import com.goworigins.animation.PlayerAnimation;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 public class Player {
+
+    public static final int MAX_HEALTH = 100;
 
     private float x;
     private float y;
@@ -10,17 +15,39 @@ public class Player {
     private float speed;
     private PlayerAnimation animation;
 
-    private int health = 100;
+    // Cada personaje tiene su propia vida
+    private final Map<CharacterType, Integer> healths =
+        new EnumMap<>(CharacterType.class);
+
     private boolean damaged = false;
 
     private boolean invulnerable = false;
 
+    private CharacterType type;
+
     public Player(float x, float y, float speed) {
+        this(x, y, speed, CharacterType.KRATOS);
+    }
+
+    public Player(float x, float y, float speed, CharacterType type) {
         this.x = x;
         this.y = y;
         this.speed = speed;
+        this.type = type;
+
+        for (CharacterType characterType : CharacterType.values()) {
+            healths.put(characterType, MAX_HEALTH);
+        }
 
         animation = new PlayerAnimation();
+    }
+
+    public CharacterType getType() {
+        return type;
+    }
+
+    public void setType(CharacterType type) {
+        this.type = type;
     }
 
     public void move(float deltaX, float deltaY) {
@@ -83,17 +110,20 @@ public class Player {
         animation.update(delta);
     }
 
+    // El dano se aplica al personaje activo
     public void takeDamage(int damage) {
 
         if (invulnerable || !isAlive()) {
             return;
         }
 
-        health -= damage;
+        int health = healths.get(type) - damage;
 
         if (health < 0) {
             health = 0;
         }
+
+        healths.put(type, health);
 
         damaged = true;
     }
@@ -116,11 +146,36 @@ public class Player {
         return false;
     }
 
+    // Vida del personaje activo
     public int getHealth() {
-        return health;
+        return healths.get(type);
+    }
+
+    public int getHealth(CharacterType characterType) {
+        return healths.get(characterType);
+    }
+
+    // Revive al personaje activo con la vida completa (al volver a la base)
+    public void revive() {
+        healths.put(type, MAX_HEALTH);
+        damaged = false;
+    }
+
+    // Cura al personaje activo (sin pasar del maximo)
+    public void heal(int amount) {
+
+        if (!isAlive()) {
+            return;
+        }
+
+        healths.put(type, Math.min(MAX_HEALTH, healths.get(type) + amount));
+    }
+
+    public int getMaxHealth() {
+        return MAX_HEALTH;
     }
 
     public boolean isAlive() {
-        return health > 0;
+        return getHealth() > 0;
     }
 }
