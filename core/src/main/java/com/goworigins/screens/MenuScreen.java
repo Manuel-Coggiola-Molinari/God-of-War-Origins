@@ -91,7 +91,7 @@ public class MenuScreen implements Screen {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
 
             if (selectedIndex == 0) {
-                game.setScreen(new GameScreen(game));
+                game.setScreen(new CharacterSelectScreen(game));
             } else {
                 Gdx.app.exit();
             }
